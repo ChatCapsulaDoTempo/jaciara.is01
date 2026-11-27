@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terminal Chat // Sala Criptografada</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --panel: #0a0f0a;
+      --neon: #39ff14;
+      --neon-dim: #1b7a0a;
+      --danger: #ff3131;
+      --text: #d4ffd0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--neon);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      height: 92vh;
+      background-color: var(--panel);
+      border: 1px solid var(--neon);
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.2);
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1, h2 {
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+    }
+
+    /* Tela de Login */
+    #login-screen {
+      margin: auto;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    input {
+      background: #000;
+      border: 1px solid var(--neon-dim);
+      color: var(--neon);
+      padding: 12px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--neon);
+      box-shadow: 0 0 8px rgba(57, 255, 20, 0.35);
+    }
+
+    button {
+      background: transparent;
+      color: var(--neon);
+      border: 1px solid var(--neon);
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: var(--neon);
+      color: #000;
+      box-shadow: 0 0 12px var(--neon);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Tela de Chat */
+    #chat-screen {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--neon-dim);
+      padding-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .btn-small {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+    }
+
+    #status-bar {
+      min-height: 22px;
+      font-size: 0.85rem;
+      color: var(--danger);
+      font-weight: bold;
+    }
+
+    #status-bar.info {
+      color: var(--neon);
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--neon-dim);
+      background: #030603;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Barra de rolagem customizada */
+    #messages::-webkit-scrollbar {
+      width: 6px;
+    }
+    #messages::-webkit-scrollbar-thumb {
+      background: var(--neon-dim);
+    }
+
+    .msg-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-left: 2px solid var(--neon);
+      background: rgba(57, 255, 20, 0.04);
+      word-break: break-word;
+    }
+
+    .msg-content {
+      flex: 1;
+      line-height: 1.4;
+    }
+
+    .msg-author {
+      font-weight: bold;
+      color: var(--neon);
+    }
+
+    .msg-time {
+      font-size: 0.72rem;
+      color: #5e8c58;
+      margin-left: 6px;
+    }
+
+    .msg-text {
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    .btn-report {
+      border-color: var(--danger);
+      color: var(--danger);
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      flex-shrink: 0;
+    }
+
+    .btn-report:hover {
+      background: var(--danger);
+      color: #000;
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    #chat-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    #message-input {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 1. TELA DE LOGIN -->
+    <form id="login-screen">
+      <h2>// ACESSO RESTRITO</h2>
+      <div class="field">
+        <label for="nickname">APELIDO DO JOGADOR</label>
+        <input type="text" id="nickname" placeholder="Ex: Neo_BR" maxlength="24" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="room-key">CHAVE SECRETA DA SALA</label>
+        <input type="password" id="room-key" placeholder="Senha compartilhada" required>
+      </div>
+      <button type="submit">CONECTAR AO TERMINAL</button>
+    </form>
+
+    <!-- 2. TELA DE CHAT -->
+    <div id="chat-screen" class="hidden">
+      <header>
+        <div>
+          <span>OPERADOR: <strong id="display-nick"></strong></span>
+          <span style="margin-left: 12px; font-size: 0.75rem; color: #5e8c58;">[SYNC: 4s]</span>
+        </div>
+        <button type="button" id="logout-btn" class="btn-small">SAIR</button>
+      </header>
+
+      <div id="status-bar"></div>
+
+      <div id="messages"></div>
+
+      <form id="chat-form">
+        <input type="text" id="message-input" placeholder="Digite sua mensagem criptografada..." maxlength="400" autocomplete="off" required>
+        <button type="submit" id="send-btn">ENVIAR</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyvwbrqVQUR_F0Sq1-hJLJ9hjUIeCQj81DhjWPK4npmiOcxKb9B4Zzwkrq7Wc927BKDw/exec";
+
+    let currentNick = "";
+    let roomSecret = "";
+    let syncInterval = null;
+
+    // 3. LISTA DE PALAVRAS OFENSIVAS / XINGAMENTOS EM PORTUGUÊS
+    const BLOCKED_WORDS = [
+      "porra", "caralho", "puta", "puto", "merda", "bosta", "fdp",
+      "filho da puta", "arrombado", "arrombada", "cuzao", "cuzão",
+      "desgraca", "desgraça", "viado", "bicha", "corno", "otario",
+      "otário", "idiota", "imbecil", "vagabundo", "vagabunda",
+      "piranha", "cacete", "pau no cu", "vai se foder", "foda-se",
+      "fodase", "babaca", "escroto", "escrota", "macaco", "retardado"
+    ];
+
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function containsProfanity(text) {
+      const normalized = normalizeText(text);
+      return BLOCKED_WORDS.some(word => {
+        const cleanWord = normalizeText(word);
+        const regex = new RegExp(`(^|[^a-z0-9])${cleanWord}([^a-z0-9]|$)`, "i");
+        return regex.test(normalized);
+      });
+    }
+
+    // 5. CRIPTOGRAFIA XOR + BASE64 COM SUPORTE UTF-8
+    function encryptXOR(plainText, key) {
+      if (!plainText || !key) return "";
+      const textBytes = new TextEncoder().encode(plainText);
+      const keyBytes = new TextEncoder().encode(key);
+      const xored = new Uint8Array(textBytes.length);
+
+      for (let i = 0; i < textBytes.length; i++) {
+        xored[i] = textBytes[i] ^ keyBytes[i % keyBytes.length];
+      }
+
+      let binary = "";
+      for (let i = 0; i < xored.length; i++) {
+        binary += String.fromCharCode(xored[i]);
+      }
+      return btoa(binary);
+    }
+
+    function decryptXOR(cipherBase64, key) {
+      try {
+        if (!cipherBase64 || !key) return null;
+        const binary = atob(cipherBase64);
+        const xored = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          xored[i] = binary.charCodeAt(i);
+        }
+
+        const keyBytes = new TextEncoder().encode(key);
+        const decryptedBytes = new Uint8Array(xored.length);
+
+        for (let i = 0; i < xored.length; i++) {
+          decryptedBytes[i] = xored[i] ^ keyBytes[i % keyBytes.length];
+        }
+
+        const decoded = new TextDecoder("utf-8", { fatal: true }).decode(decryptedBytes);
+        // Rejeita caracteres de controle inválidos causados por chave incorreta
+        if (/[\x00-\x08\x0E-\x1F\uFFFD]/.test(decoded)) return null;
+        return decoded;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // UI Helpers
+    const statusBar = document.getElementById("status-bar");
+    let statusTimeout = null;
+
+    function showNotice(msg, isInfo = false) {
+      statusBar.textContent = `> ${msg}`;
+      statusBar.className = isInfo ? "info" : "";
+      clearTimeout(statusTimeout);
+      statusTimeout = setTimeout(() => {
+        statusBar.textContent = "";
+      }, 4500);
+    }
+
+    // Login
+    document.getElementById("login-screen").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nickInput = document.getElementById("nickname").value.trim();
+      const keyInput = document.getElementById("room-key").value;
+
+      if (containsProfanity(nickInput)) {
+        alert("Apelido bloqueado pelo filtro de palavras ofensivas.");
+        return;
+      }
+
+      currentNick = nickInput;
+      roomSecret = keyInput;
+
+      document.getElementById("display-nick").textContent = currentNick;
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("chat-screen").classList.remove("hidden");
+
+      fetchMessages();
+      syncInterval = setInterval(fetchMessages, 4000);
+    });
+
+    // Logout
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      clearInterval(syncInterval);
+      currentNick = "";
+      roomSecret = "";
+      document.getElementById("messages").innerHTML = "";
+      document.getElementById("room-key").value = "";
+      document.getElementById("chat-screen").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+    });
+
+    // Enviar Mensagem
+    document.getElementById("chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("message-input");
+      const rawText = input.value.trim();
+      if (!rawText) return;
+
+      // 3. Filtro automático antes do envio
+      if (containsProfanity(rawText)) {
+        showNotice("BLOQUEADO: Sua mensagem contém palavras ofensivas e não foi enviada.");
+        return;
+      }
+
+      const sendBtn = document.getElementById("send-btn");
+      sendBtn.disabled = true;
+
+      // 5. Criptografar apelido e mensagem com a senha da sala
+      const payload = {
+        action: "send",
+        apelido: encryptXOR(currentNick, roomSecret),
+        mensagem: encryptXOR(rawText, roomSecret),
+        timestamp: new Date().toISOString()
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        input.value = "";
+        showNotice("Mensagem transmitida.", true);
+        setTimeout(fetchMessages, 600);
+      } catch (err) {
+        showNotice("Erro de conexão ao enviar mensagem.");
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    });
+
+    // 4. Botão Denunciar
+    async function reportMessage(rowId) {
+      showNotice(`Denúncia registrada para a mensagem #${rowId}. Enviando alerta...`, true);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "report",
+            row: rowId,
+            id: rowId,
+            denunciada: true
+          })
+        });
+        showNotice(`Mensagem #${rowId} marcada como DENUNCIADA na planilha.`, true);
+      } catch (err) {
+        showNotice("Falha ao enviar denúncia para a planilha.");
+      }
+    }
+
+    // 2. Buscar e Descriptografar Mensagens
+    async function fetchMessages() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=get&t=${Date.now()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.messages || data.data || []);
+        renderMessages(rows);
+      } catch (err) {
+        // Silencia erros intermitentes de polling
+      }
+    }
+
+    function renderMessages(rows) {
+      const container = document.getElementById("messages");
+      const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 40;
+
+      container.innerHTML = "";
+
+      rows.forEach((item, index) => {
+        // Aceita formatos variados de colunas vindas do Apps Script
+        const encNick = item.apelido || item.nickname || item[1] || "";
+        const encMsg = item.mensagem || item.message || item[2] || "";
+        const rawTime = item.timestamp || item.data || item[0] || "";
+        const rowId = item.row || item.id || (index + 2); // Linha na planilha (considerando cabeçalho na linha 1)
+
+        // Descriptografa apenas se a chave da sala bater
+        const decNick = decryptXOR(encNick, roomSecret);
+        const decMsg = decryptXOR(encMsg, roomSecret);
+
+        if (!decNick || !decMsg) return;
+
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg-item";
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "msg-content";
+
+        const headerDiv = document.createElement("div");
+        const authorSpan = document.createElement("span");
+        authorSpan.className = "msg-author";
+        authorSpan.textContent = decNick;
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "msg-time";
+        if (rawTime) {
+          const d = new Date(rawTime);
+          timeSpan.textContent = isNaN(d) ? rawTime : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        headerDiv.appendChild(authorSpan);
+        headerDiv.appendChild(timeSpan);
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "msg-text";
+        textDiv.textContent = decMsg;
+
+        contentDiv.appendChild(headerDiv);
+        contentDiv.appendChild(textDiv);
+
+        const reportBtn = document.createElement("button");
+        reportBtn.type = "button";
+        reportBtn.className = "btn-report";
+        reportBtn.textContent = "DENUNCIAR";
+        reportBtn.onclick = () => reportMessage(rowId);
+
+        msgDiv.appendChild(contentDiv);
+        msgDiv.appendChild(reportBtn);
+        container.appendChild(msgDiv);
+      });
+
+      if (isAtBottom) {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+  </script>
+</body>
+</html>
